@@ -1,0 +1,23 @@
+# ===== MRS / 命令行构建产物（本机生成，不应进版本库） =====
+**/obj/
+**/build_cli/
+*.o
+*.d
+*.elf
+*.hex
+*.bin
+*.map
+*.lst
+*.exe
+
+# ===== MRS IDE 本地工作区缓存（含绝对路径，换机会失效） =====
+**/.mrs/
+
+# ===== Python 缓存 =====
+__pycache__/
+*.pyc
+
+# ===== 本地/系统杂项 =====
+.DS_Store
+Thumbs.db
+*.log

@@ -14,7 +14,48 @@ set -e
 
 PROJ="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$PROJ/build_cli"
-GCC_DIR="/c/MounRiver/MounRiver_Studio3/resources/app/resources/win32/components/WCH/Toolchain/RISC-V Embedded GCC/bin"
+
+# ---- 自动定位 RISC-V 工具链（riscv-none-embed-gcc，随 MRS 安装）----
+# 查找顺序：
+#   1) 环境变量 RISCV_GCC_DIR（手动指定 bin 目录）
+#   2) PATH 中的 riscv-none-embed-gcc
+#   3) 常见 MRS3 安装位置（C/D/E 盘的 MounRiver_Studio3）
+#   4) 在常见盘符下按目录名搜索（兼容 MRS2 / 自定义安装路径）
+find_toolchain() {
+  local d exe
+  # 1) 环境变量
+  if [ -n "${RISCV_GCC_DIR:-}" ] && [ -x "$RISCV_GCC_DIR/riscv-none-embed-gcc" ]; then
+    echo "$RISCV_GCC_DIR"; return 0
+  fi
+  # 2) PATH
+  exe="$(command -v riscv-none-embed-gcc 2>/dev/null || true)"
+  if [ -n "$exe" ]; then
+    d="$(cd "$(dirname "$exe")" && pwd)"; echo "$d"; return 0
+  fi
+  # 3) 常见安装位置
+  local rel='MounRiver/MounRiver_Studio3/resources/app/resources/win32/components/WCH/Toolchain/RISC-V Embedded GCC/bin'
+  for d in /c /d /e /f; do
+    [ -x "$d/$rel/riscv-none-embed-gcc" ] && { echo "$d/$rel"; return 0; }
+  done
+  # 4) 兜底按文件名搜索（限深，避免全盘扫描过慢）
+  for d in /c /d /e /f; do
+    [ -d "$d" ] || continue
+    exe="$(find "$d" -maxdepth 10 -type f -name 'riscv-none-embed-gcc*' 2>/dev/null | head -n 1)"
+    if [ -n "$exe" ]; then
+      echo "$(cd "$(dirname "$exe")" && pwd)"; return 0
+    fi
+  done
+  return 1
+}
+
+GCC_DIR="$(find_toolchain || true)"
+if [ -z "$GCC_DIR" ]; then
+  echo "ERROR: 未找到 riscv-none-embed-gcc 工具链。" >&2
+  echo "请安装 MounRiver Studio 3（自带 RISC-V 工具链），或用环境变量指定 bin 目录：" >&2
+  echo '  export RISCV_GCC_DIR="/c/MounRiver/MounRiver_Studio3/.../RISC-V Embedded GCC/bin"' >&2
+  exit 1
+fi
+echo "  工具链: $GCC_DIR"
 GCC="$GCC_DIR/riscv-none-embed-gcc"
 OBJCOPY="$GCC_DIR/riscv-none-embed-objcopy"
 SIZE="$GCC_DIR/riscv-none-embed-size"
