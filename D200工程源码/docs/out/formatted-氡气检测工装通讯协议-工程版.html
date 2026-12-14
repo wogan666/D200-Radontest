@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="docx-page-size" content="A4">
+  <title>氡气检测工装通讯协议（工程版）</title>
+  <style>
+  /* 页面规则：正文页脚居中页码，封面与目录页无页码 */
+  @page {
+    @bottom-center { content: counter(page); }
+  }
+  @page cover {
+    @bottom-center { content: none; }
+  }
+  section[role="cover"] { page: cover; }
+
+  :root {
+    --fs-h1: var(--typography-fontSize-h1, 20pt);
+    --fs-h2: var(--typography-fontSize-h2, 16pt);
+    --fs-h3: var(--typography-fontSize-h3, 13pt);
+    --fs-body: var(--typography-fontSize-body, 12pt);
+    --fs-small: var(--typography-fontSize-small, 10pt);
+    --fs-cover-title: var(--typography-fontSize-coverTitle, 26pt);
+    --fs-cover-category: var(--typography-fontSize-coverCategory, 14pt);
+    --ff-heading: var(--typography-fontFamily-heading, "微软雅黑", "Microsoft YaHei", sans-serif);
+    --ff-body: var(--typography-fontFamily-body, "宋体", SimSun, serif);
+    --ff-mono: var(--typography-fontFamily-code, Consolas, "Courier New", monospace);
+    --lh-body: var(--typography-lineHeight-body, 1.6);
+    --fw-bold: var(--typography-fontWeight-bold, 700);
+    --color-primary: var(--color-primary, #1565C0);
+    --color-heading: var(--color-heading, #1A237E);
+    --color-text: var(--color-text, #212121);
+    --color-muted: var(--color-textSecondary, #616161);
+    --color-border: var(--color-divider, #E0E0E0);
+    --color-bg: var(--color-background, #FFFFFF);
+    --color-highlight: var(--color-surface, #F5F7FA);
+    --color-warning: var(--color-warning, #E65100);
+    --spacing-paragraph: var(--spacing-paragraph, 0.75em);
+    --spacing-section: var(--spacing-section, 1.8em);
+    --spacing-block: var(--spacing-block, 1em);
+    --margin-page: var(--layout-margin, 2.5cm);
+    --page-content-width: var(--layout-contentWidth, 15.6cm);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: var(--ff-body);
+    font-size: var(--fs-body);
+    line-height: var(--lh-body);
+    color: var(--color-text);
+    background: var(--color-bg);
+    max-width: var(--page-content-width);
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .cover-inner { min-height: 60vh; padding: var(--margin-page); }
+  .cover-category { font-size: var(--fs-cover-category); font-family: var(--ff-heading); font-weight: var(--fw-bold); color: var(--color-primary); letter-spacing: 0.08em; text-align: center; margin-top: var(--spacing-cover-top, 6em); }
+  .cover-title { font-size: var(--fs-cover-title); font-family: var(--ff-heading); font-weight: var(--fw-bold); color: var(--color-heading); text-align: center; margin-top: var(--spacing-half, 0.6em); }
+  .cover-subtitle { font-size: var(--fs-h2); font-family: var(--ff-heading); color: var(--color-muted); text-align: center; margin-top: var(--spacing-paragraph, 0.75em); }
+  .cover-meta { font-size: var(--fs-small); color: var(--color-muted); text-align: center; margin-top: var(--spacing-cover-meta, 5em); }
+
+  .toc-title { font-size: var(--fs-h2); font-family: var(--ff-heading); font-weight: var(--fw-bold); color: var(--color-heading); text-align: center; margin-bottom: var(--spacing-block, 1em); }
+  .toc-list, .toc-list ol, .toc-list ul { list-style: none; list-style-type: none; padding-left: var(--spacing-toc-indent, 1.5em); }
+  .toc-list > li { margin-bottom: var(--spacing-toc-item, 0.45em); text-indent: 0; font-weight: var(--fw-bold); }
+  .toc-list ol > li { font-weight: 400; margin-bottom: var(--spacing-toc-sub, 0.3em); }
+  .toc-list a { color: var(--color-text); text-decoration: none; }
+
+  .report-body { padding: var(--spacing-section) var(--margin-page); }
+  .report-body h2 { font-size: var(--fs-h2); font-family: var(--ff-heading); font-weight: var(--fw-bold); color: var(--color-heading); margin-top: var(--spacing-section); margin-bottom: var(--spacing-paragraph); }
+  .report-body h3 { font-size: var(--fs-h3); font-family: var(--ff-heading); font-weight: var(--fw-bold); color: var(--color-heading); margin-top: var(--spacing-block); margin-bottom: var(--spacing-paragraph); }
+  .report-body p { margin-bottom: var(--spacing-paragraph); text-indent: 2em; }
+  .report-body p.no-indent { text-indent: 0; }
+  .report-body li { margin-bottom: var(--spacing-toc-sub, 0.3em); }
+  .report-body code { font-family: var(--ff-mono); font-size: var(--fs-small); }
+
+  table.spec { width: 100%; border-collapse: collapse; margin: var(--spacing-block) 0; font-size: var(--fs-body); }
+  table.spec th, table.spec td { padding: var(--spacing-cell, 0.45em 0.7em); border: 1px solid var(--color-border); text-align: left; text-indent: 0; }
+  table.spec th { background: var(--color-highlight); font-family: var(--ff-heading); font-weight: var(--fw-bold); }
+  table.spec caption { caption-side: top; text-align: left; font-size: var(--fs-small); color: var(--color-muted); padding-bottom: var(--spacing-caption, 0.4em); }
+
+  p.frame { font-family: var(--ff-mono); font-size: var(--fs-small); background: var(--color-highlight); border-left: 3px solid var(--color-primary); padding: var(--spacing-frame-pad, 6px 10px); margin: var(--spacing-frame-margin, 0.6em 0); text-indent: 0; word-break: break-all; }
+
+  p.note { border-left: 3px solid var(--color-warning); background: var(--color-highlight); padding: var(--spacing-frame-pad, 6px 10px); text-indent: 0; margin: var(--spacing-frame-margin, 0.6em 0); }
+  </style>
+</head>
+<body>
+
+<section role="cover">
+  <div class="cover-inner">
+    <p class="cover-category">技术文档 · 通讯协议</p>
+    <p class="cover-title">氡气检测工装通讯协议</p>
+    <p class="cover-subtitle">研发调试手册（BLE / USB / 调试串口通用，含内部调试命令）</p>
+    <p class="cover-meta">文档版本 V1.0 ｜ 2026 年 11 月 20 日</p>
+  </div>
+</section>
+<section role="cover">
+  <div class="cover-inner">
+    <nav class="doc-toc" aria-label="文档目录">
+      <p class="toc-title">目 录</p>
+      <ol class="toc-list">
+        <li><a href="#sec-1">一、承载层（物理通道）</a>
+          <ol>
+        <li><a href="#sec-2">二、帧格式总览</a>
+          <ol>
+        <li><a href="#sec-3">三、查询/写入命令（上位机→工装）</a>
+          <ol>
+        <li><a href="#sec-4">四、事件上报帧（工装→上位机，主动发送）</a>
+          <ol>
+        <li><a href="#sec-5">五、命令速查表（含示例帧）</a>
+          <ol>
+        <li><a href="#sec-6">六、上位机接入流程与解析</a>
+          <ol>
+        <li><a href="#sec-7">七、附：工装内部模组串口协议（UART3，非上位机协议）</a>
+          <ol>
+        <li><a href="#sec-1">一、承载层（物理通道）</a>
+        </li>
+        <li><a href="#sec-2">二、帧格式总览</a>
+          <ol>
+            <li><a href="#sec-2-1">统一帧结构（上下行同构）</a></li>
+            <li><a href="#sec-2-2">STATUS 定义（应答帧）</a></li>
+            <li><a href="#sec-2-3">纯文本应答（仅 0x94 调试命令）</a></li>
+            <li><a href="#sec-2-4">校验算法</a></li>
+            <li><a href="#sec-2-5">通用规则</a></li>
+          </ol>
+        </li>
+        <li><a href="#sec-3">三、查询/写入命令（上位机→工装）</a>
+          <ol>
+            <li><a href="#sec-3-1">0x86 读氡气数据</a></li>
+            <li><a href="#sec-3-2">0x87 读工装状态</a></li>
+            <li><a href="#sec-3-3">0x88 写显示单位</a></li>
+            <li><a href="#sec-3-4">0x89 写阈值</a></li>
+            <li><a href="#sec-3-5">0x8A 读阈值</a></li>
+            <li><a href="#sec-3-6">0x8B 读 / 写蓝牙名字</a></li>
+            <li><a href="#sec-3-7">0x8C 清空历史</a></li>
+            <li><a href="#sec-3-8">0x8D 校时</a></li>
+            <li><a href="#sec-3-9">0x8E 读时间</a></li>
+            <li><a href="#sec-3-10">0x8F 立即采样一条（调试）</a></li>
+            <li><a href="#sec-3-11">0x90 导出全部历史（历史记录唯一导出指令）</a></li>
+            <li><a href="#sec-3-12">0x91 已移除（原三轴传感器平放校准）</a></li>
+            <li><a href="#sec-3-13">0x92 读三轴姿态</a></li>
+            <li><a href="#sec-3-14">0x93 读温湿度</a></li>
+            <li><a href="#sec-3-15">0x94 调试命令（应答为纯文本行，无帧结构）</a></li>
+            <li><a href="#sec-3-16">0x95 蓝牙开关（蓝牙总开关）</a></li>
+            <li><a href="#sec-3-17">0x96 震动上报开关（一条命令两个字节分别控两个方向）</a></li>
+          </ol>
+        </li>
+        <li><a href="#sec-4">四、事件上报帧（工装→上位机，主动发送）</a>
+          <ol>
+            <li><a href="#sec-4-1">0x81 设备就绪事件</a></li>
+            <li><a href="#sec-4-2">0x82 导出完成事件（0x90 导出结束后发）</a></li>
+            <li><a href="#sec-4-3">0x83 震动事件（产品级主动上报，由 0x96 D1 控制）</a></li>
+          </ol>
+        </li>
+        <li><a href="#sec-5">五、命令速查表（含示例帧）</a>
+        </li>
+        <li><a href="#sec-6">六、上位机接入流程与解析</a>
+          <ol>
+            <li><a href="#sec-6-1">应答解析状态机</a></li>
+            <li><a href="#sec-6-2">推荐时序</a></li>
+          </ol>
+        </li>
+        <li><a href="#sec-7">七、附：工装内部模组串口协议（UART3，非上位机协议）</a>
+        </li>
+      </ol>
+    </nav>
+  </div>
+</section>
+
+<section class="report-body">
+  <p>本文档描述氡气检测工装与上位机之间的通讯协议。上位机按本文档即可完成数据读取、参数配置与历史记录导出。本文为&lt;strong&gt;工程版&lt;/strong&gt;，额外包含 0x94 调试命令、调试串口承载层与内部模组串口协议；对外交付请使用客户版。</p>
+
+  <p># 氡气工装通讯协议帧表格（工程版）</p>
+
+  <p class="note">适用：BLE / USB / 调试串口统一协议（见 <code>APP/include/proto.h</code>）</p>
+
+  <p class="note">版本：<strong>V1.0</strong>（2026-11-20，内部版本，尚未对客户发布）</p>
+
+  <p class="note">要点：帧格式统一 <code>AA | CMD | STATUS | LEN | DATA | CHK</code>；0x86 应答带模组工作状态</p>
+
+  <p class="note">（两路浓度都无效时 <code>STATUS=FF + LEN=1</code> 只回状态）；0x8B 读/写蓝牙名字</p>
+
+  <p class="note">（Data-Flash <code>0x72000</code> 掉电保存）；0x89 阈值 Data-Flash <code>0x73000</code> 掉电保存，</p>
+
+  <p class="note">上电自动恢复；0x90 统一历史导出（168 条 = 7 天 × 1 条/小时，记录 7 字节含模组状态）；</p>
+
+  <p class="note">0x95 蓝牙总开关；0x96 震动上报双开关（D0=向模组发作废帧默认开 / D1=向工装发 0x83 事件默认关）；</p>
+
+  <p class="note">0x83 震动事件（DATA 空通知，USB/BLE/调试口三口广播，由 0x96 D1 控制）；0x91 三轴校准命令已移除</p>
+
+  <p class="note">（模组侧协议另见文末，V2.3 定稿）。</p>
+
+  <p class="note">说明：本文为<strong>工程版</strong>，含 0x94 调试命令与内部模组串口协议；客户版由本文件生成</p>
+
+  <p class="note">（<code>python tools/gen_proto_html.py</code>），内容一致、去掉调试命令。</p>
+
+  <h2 id="sec-1">一、承载层（物理通道）</h2>
+
+  <p>同一套帧格式可以走下面任意一条通道，<strong>命令与应答内容完全一致</strong>，区别只在物理层参数：</p>
+
+  <table class="spec">
+    <tr><th>通道</th><th>物理参数</th><th>状态</th><th>说明</th></tr>
+    <tr><td>BLE</td><td>GATT 透传特征值（notify 下行 / write 上行）</td><td>已实现</td><td>手机 / PC 蓝牙连接，MTU 默认 23</td></tr>
+    <tr><td>USB CDC</td><td>虚拟串口（波特率参数无意义）</td><td>已实现</td><td>Type-C 连电脑，枚举为串口设备</td></tr>
+    <tr><td>调试串口</td><td><strong>PB12 = RXD1_（RX）、PB13 = TXD1_（TX），9600-8N1</strong></td><td>已实现</td><td>引脚为原理图 DBG_RX/DBG_TX，与氡模组口（PA4/PA5，9600）完全独立</td></tr>
+    <tr><td>I2C</td><td>PB4/PB7（SCL/SDA）</td><td>未实现</td><td>这条总线已挂 WTH20 温湿度传感器，工装作为主机在轮询；未实现从机协议</td></tr>
+  </table>
+
+  <p><strong>路由规则（重要）</strong></p>
+
+  <table class="spec">
+    <tr><th>规则</th><th>说明</th></tr>
+    <tr><td>应答回原口</td><td>哪个口收到的命令，应答只发回那个口，不会串到别的通道</td></tr>
+    <tr><td>解析状态机独立</td><td>每个口各有一份帧解析状态机，三个口同时发命令不会互相拼帧</td></tr>
+    <tr><td>0x81 就绪事件</td><td><strong>只在 USB / BLE 发送</strong>；调试串口不发本事件，主机连上后自己发 0x87 查状态</td></tr>
+    <tr><td>0x83 震动事件</td><td><strong>USB / BLE / 调试串口三口都发</strong>（由 0x96 D1 控制，默认关）；这是唯一会主动发到调试口的事件，注意与被动应答共用串口</td></tr>
+    <tr><td>0x90 导出全部历史</td><td>三个口都支持；导出数据只回发起命令的那个口</td></tr>
+    <tr><td>调试串口波特率</td><td>由 <code>pin_config.h</code> 的 <code>UART_DBG_BAUDRATE</code> 决定，默认 <strong>9600</strong>（改这里即可，需与上位机一致）</td></tr>
+  </table>
+
+  <p><strong>调试串口接线与验证</strong></p>
+
+  <p class="frame">上位机 USB-TTL          工装<br>   TX  ───────────────► PB12 (RXD1_)<br>   RX  ◄─────────────── PB13 (TXD1_)<br>   GND ──────────────── GND          ← 必须共地</p>
+
+  <p>上电后用串口助手（HEX 模式）发 <code>AA 87 00 05 00 00 00 00 00 74</code>，应收到状态应答即通道正常。</p>
+
+  <h2 id="sec-2">二、帧格式总览</h2>
+
+  <h3 id="sec-2-1">统一帧结构（上下行同构）</h3>
+
+  <p class="frame">AA | CMD | STATUS | LEN | DATA(LEN 字节) | CHK</p>
+
+  <table class="spec">
+    <tr><th>字节#</th><th>0</th><th>1</th><th>2</th><th>3</th><th>4..(3+LEN)</th><th>(4+LEN)</th></tr>
+    <tr><td>含义</td><td>帧头</td><td>命令</td><td>状态/有效</td><td>数据长度</td><td>数据区</td><td>校验</td></tr>
+    <tr><td>值</td><td><code>AA</code></td><td>CMD</td><td>见下</td><td>LEN</td><td>DATA…</td><td>CHK</td></tr>
+  </table>
+
+  <p>- <strong>下行命令帧</strong>（上位机 → 工装）：STATUS 固定填 <code>00</code>（固件忽略其值，但参与校验）；</p>
+
+  <p>常规命令 LEN = 5（DATA 区固定 D0..D4 五字节，用不到的填 00）</p>
+
+  <p>- <strong>上行应答帧</strong>（工装 → 上位机）：命令码与下行一致，STATUS 携带执行结果</p>
+
+  <h3 id="sec-2-2">STATUS 定义（应答帧）</h3>
+
+  <table class="spec">
+    <tr><th>值</th><th>含义</th></tr>
+    <tr><td><code>00</code></td><td>成功且数据有效</td></tr>
+    <tr><td><code>01</code></td><td>参数非法 / 条件不满足</td></tr>
+    <tr><td><code>02</code></td><td>命令不支持</td></tr>
+    <tr><td><code>FF</code></td><td>暂无有效数据（<strong>一般 LEN=0、不带 DATA 区</strong>，如未校时读时间、传感器无效）。<strong>例外：0x86 无浓度时 LEN=1</strong>，DATA 仅 1 字节模组工作状态，见「0x86 读氡气数据」</td></tr>
+  </table>
+
+  <h3 id="sec-2-3">纯文本应答（仅 0x94 调试命令）</h3>
+
+  <p>0x94 的应答<strong>不是帧</strong>：没有帧头、状态、长度、校验，直接是一行 ASCII 文本 + <code>\r\n</code>。</p>
+
+  <p>上位机解析 0x94 时应按"读一行文本"处理，不要丢进帧解析状态机（否则会当成坏帧丢弃）。</p>
+
+  <table class="spec">
+    <tr><th>示例应答</th><th>含义</th></tr>
+    <tr><td><code>X 12 Y -3 Z 999\r\n</code></td><td>D0=0：三轴毫 g</td></tr>
+    <tr><td><code>RX 1008 F 112 B 0 S 0\r\n</code></td><td>D0=1：氡模组诊断计数 + 模组工作状态 <code>S</code>（同 0x86 D5，255 = 未知）</td></tr>
+    <tr><td><code>RAW ON\r\n</code> / <code>RAW OFF\r\n</code></td><td>D0=2：原始透传开关状态</td></tr>
+    <tr><td><code>H 498 L 2\r\n</code></td><td>D0=3：RX 脚电平采样</td></tr>
+    <tr><td><code>T 187 M 0 W 0\r\n</code></td><td>D0=5：震动门控观测</td></tr>
+    <tr><td><code>VIB m 5 n 12 t 348\r\n</code></td><td>D0=6：最近触发窗口记账（掩码/拍数不进作废帧，仅观测）</td></tr>
+    <tr><td><code>HST c 2 b 0 s 2 w 0 x 0 e 0\r\n</code></td><td>D0=8：历史 Flash 健康观测（条数/写入位置/写失败次数/最近失败状态码/擦失败次数）</td></tr>
+  </table>
+
+  <p>D0=7 已废弃（原震动自动上报 USB 开关 VDBG），子命令号保留未用，震动上报统一由 0x96 控制。</p>
+
+  <h3 id="sec-2-4">校验算法</h3>
+
+  <p class="frame">CHK = (uint8_t)( ~(CMD + STATUS + LEN + 全部DATA 之和) + 1 )<br>    = (0x100 - (CMD..DATA 之和)) &amp; 0xFF        （不含帧头 AA）</p>
+
+  <p>等价判据：<strong>CMD..DATA 与 CHK 逐字节相加（mod 256）= 0</strong>。</p>
+
+  <p>手算示例（0x87 查询帧）：<code>87+00+05+00+00+00+00+00 = 0x8C</code>，</p>
+
+  <p><code>0x100 - 0x8C = 0x74</code> → 完整帧 <code>AA 87 00 05 00 00 00 00 00 74</code></p>
+
+  <h3 id="sec-2-5">通用规则</h3>
+
+  <table class="spec">
+    <tr><th>规则</th><th>说明</th></tr>
+    <tr><td>应答路由</td><td>应答只发回查询来源的口（USB 查走 USB 回，BLE 查走 BLE 回，调试口回调试口）</td></tr>
+    <tr><td>帧头/长度/校验错</td><td>静默丢弃，不应答（可用 <code>proto_bad_frames</code> 计数诊断）</td></tr>
+    <tr><td>未知命令码</td><td>应答 <code>AA CMD 02 00 CHK</code>（STATUS=02 表示不支持）</td></tr>
+    <tr><td>数据无效</td><td>整体无数据 → STATUS=FF + LEN=0（<strong>0x86 例外：LEN=1，仅带模组状态</strong>）；0x86 部分字段无效 → 字段填 <code>FF FF</code></td></tr>
+    <tr><td>文本应答</td><td>仅 0x94 调试命令返回纯 ASCII 行，无帧结构，见 1.3</td></tr>
+    <tr><td>LEN 上限</td><td>下行 LEN 超过 32 视为格式错，静默丢弃</td></tr>
+  </table>
+
+  <h2 id="sec-3">三、查询/写入命令（上位机→工装）</h2>
+
+  <h3 id="sec-3-1">0x86 读氡气数据</h3>
+
+  <p>下行：<code>AA 86 00 05 00 00 00 00 00 75</code></p>
+
+  <p>应答（任一路平均有效，STATUS=00，LEN=6）：</p>
+
+  <table class="spec">
+    <tr><th>字节</th><th>示例</th><th>说明</th></tr>
+    <tr><td>0~3</td><td><code>AA 86 00 06</code></td><td>帧头/命令/状态/长度</td></tr>
+    <tr><td>4</td><td><code>01</code></td><td>dec：小数位数 0/1/2，实际值 = 整数 / 10^dec</td></tr>
+    <tr><td>5~6</td><td><code>04 D2</code></td><td>4h 滚动平均整数，大端。示例 1234 = 123.4（dec=1）；无效 = <code>FF FF</code></td></tr>
+    <tr><td>7~8</td><td><code>05 05</code></td><td>24h 滚动平均整数，大端。示例 1285 = 128.5；无效 = <code>FF FF</code></td></tr>
+    <tr><td>9</td><td><code>00</code></td><td><strong>模组工作状态</strong>（D5）：取自模组 0x86 应答帧 [7]（原预留字节），取值见下表</td></tr>
+    <tr><td>10</td><td><code>93</code></td><td>校验</td></tr>
+  </table>
+
+  <table class="spec">
+    <tr><th>状态值</th><th>含义</th></tr>
+    <tr><td><code>00</code></td><td>模组正常</td></tr>
+    <tr><td><code>01</code></td><td>供电电源干扰大</td></tr>
+    <tr><td><code>02</code></td><td>模块检测电路故障</td></tr>
+    <tr><td><code>03</code></td><td>正在进行检测电路诊断</td></tr>
+    <tr><td><code>FF</code></td><td>上电后尚未收到过模组 0x86 应答帧（未知）</td></tr>
+  </table>
+
+  <p>状态随每次采样<strong>写入历史记录</strong>（见 0x90 数据帧第 7 字节），实时值由固件每 1s 一次的模组查询帧持续刷新。</p>
+
+  <p>模组故障时浓度往往正好无效，所以下面这种无数据帧也把状态带回来，避免上位机只看到「暂无数据」。</p>
+
+  <p>应答（两路都无效）：<code>AA 86 FF 01 00 7A</code>（STATUS=FF + <strong>LEN=1</strong>，D0 = 模组工作状态；</p>
+
+  <p>示例为状态 0 正常；状态 2「检测电路故障」时为 <code>AA 86 FF 01 02 78</code>）</p>
+
+  <p>示例：<code>AA 86 00 05 00 00 00 00 00 75</code> → <code>AA 86 00 06 01 04 D2 05 05 00 93</code>（4h=123.4、24h=128.5、模组正常）</p>
+
+  <p class="note">兼容：旧版固件应答 LEN=5（无 D5），上位机按 <code>LEN&gt;=6</code> 判断即可平滑升级；</p>
+
+  <p class="note"><code>0x94 D0=1</code> 文本末尾的 <code>S</code> 也是同一个状态值。</p>
+
+  <h3 id="sec-3-2">0x87 读工装状态</h3>
+
+  <p>下行：<code>AA 87 00 05 00 00 00 00 00 74</code></p>
+
+  <p>应答 DATA（LEN=5）：</p>
+
+  <table class="spec">
+    <tr><th>字节</th><th>示例</th><th>说明</th></tr>
+    <tr><td>D0</td><td><code>00</code></td><td>unit：0 = Bq/m³（整数显示），1 = pCi/L（1 位小数，= Bq/m³ ÷ 37）</td></tr>
+    <tr><td>D1</td><td><code>01</code></td><td>ble：0 = 未连接，1 = 已连接</td></tr>
+    <tr><td>D2</td><td><code>01</code></td><td>usb：0 = 未连接，1 = 已连接</td></tr>
+    <tr><td>D3</td><td><code>00</code></td><td>alarm：0 = 正常，1 = ≥预警阈值，2 = ≥报警阈值（优先用 4h 平均，无 4h 数据时用瞬时值）</td></tr>
+    <tr><td>D4</td><td><code>00</code></td><td>保留</td></tr>
+  </table>
+
+  <p>示例应答：<code>AA 87 00 05 00 01 01 00 00 72</code>（Bq 单位、BLE/USB 已连、正常）</p>
+
+  <h3 id="sec-3-3">0x88 写显示单位</h3>
+
+  <p>下行：<code>AA 88 00 05 [01] 00 00 00 00 72</code>（D0 = 0 Bq/m³ / 1 pCi/L）</p>
+
+  <p>应答：STATUS=00 成功 / 01 参数非法；DATA 回显当前单位（LEN=1）。</p>
+
+  <p>示例：<code>AA 88 00 05 01 00 00 00 00 72</code> → <code>AA 88 00 01 01 76</code>（成功，当前 pCi/L）</p>
+
+  <p class="note">显示量程：Bq/m³ 0~20000（整数）；pCi/L 0~540.5（1 位小数，对应 20000 Bq/m³）。</p>
+
+  <p class="note">上位机拿到的 0x86 数据始终是 Bq/m³，单位只影响工装屏幕显示。</p>
+
+  <h3 id="sec-3-4">0x89 写阈值</h3>
+
+  <p>下行：<code>AA 89 00 05 [D0D1=预警] [D2D3=报警] 00 CHK</code>，Bq/m³ 大端（≤60000，内部强制 warn≤alarm）。</p>
+
+  <p>应答：STATUS=00/01，DATA 回显 warn/alarm 四字节（LEN=4）。</p>
+
+  <p>存储与生效：阈值写入 Data-Flash <code>0x73000</code> 页（<code>magic "THW1" + warn(2B) + alarm(2B) + chk</code>），<strong>掉电保存</strong>；上电 <code>threshold_init()</code> 自动恢复，无有效记录（出厂态/损坏）回落默认 150/400。改名命令 0x8B 用的 0x72000 页与之相邻但独立，互不影响。</p>
+
+  <p>示例：<code>AA 89 00 05 00 96 01 90 00 4B</code>（预警150/报警400）→ <code>AA 89 00 04 00 96 01 90 4C</code></p>
+
+  <h3 id="sec-3-5">0x8A 读阈值</h3>
+
+  <p>下行：<code>AA 8A 00 05 00 00 00 00 00 71</code></p>
+
+  <p>应答 DATA（LEN=4）：D0D1=预警大端、D2D3=报警大端（上电从 Data-Flash 恢复的当前值）。</p>
+
+  <p>示例应答：<code>AA 8A 00 04 00 96 01 90 4B</code>（150/400）</p>
+
+  <h3 id="sec-3-6">0x8B 读 / 写蓝牙名字</h3>
+
+  <p>读写共用一条命令，靠 LEN 区分：<strong>LEN=0 读</strong>、<strong>LEN=1~18 写</strong>。名字就是 ASCII 字符字节本身，一个字符一个字节，LEN 即字符数。</p>
+
+  <p>- 读：<code>AA 8B 00 00 75</code> → 应答 <code>AA 8B 00 08 44 32 30 30 2D 42 4C 45 97</code>（默认名 <code>D200-BLE</code>）</p>
+
+  <p>- 写：<code>AA 8B 00 07 52 44 2D 32 30 30 41 D8</code>（写入 <code>RD-200A</code>）→ 成功返 STATUS=00 且同帧回显</p>
+
+  <p>- 参数非法（超 18 字节 / 空 / 含非法字符）→ <code>AA 8B 01 [LEN] [当前名字] CHK</code>，如 <code>AA 8B 01 07 52 44 2D 32 30 30 41 D7</code></p>
+
+  <p>- DATA 含不可打印字节（&lt;0x20 或 &gt;0x7E）→ <code>AA 8B 02 00 73</code>，<strong>不执行改名</strong>（兼容旧版「0x8B 读历史」的全 0 数据区，防误触发）</p>
+
+  <p>约束：1~18 字节、全部可打印 ASCII <code>0x20~0x7E</code>。上限 18 来自 scan response 31 字节预算：名字 AD 占 <code>2+N</code>，另留连接间隔 6B、TxPower 3B、Flags 3B。</p>
+
+  <p>存储与生效：名字存 Data-Flash <code>0x72000</code> 页（<code>magic "BNM1" + len + name[18] + chk</code>），掉电保存，无有效记录回落 <code>D200-BLE</code>。</p>
+
+  <p><code>scanRspData</code> 按新名字动态重组（名字 AD 的长度字节随名字重算）；设备空闲时停广播 → 换数据 → 重开广播，重扫立即可见；连接中不主动断连，要等断开重广播才生效。</p>
+
+  <p>GATT 设备名同步更新；USB 产品字符串仍是 <code>D200-BLE</code>，MAC 不变。</p>
+
+  <p>历史记录导出仍走 <strong>0x90</strong>（原 0x8B「读历史」语义已彻底删除）。</p>
+
+  <h3 id="sec-3-7">0x8C 清空历史</h3>
+
+  <p>下行：<code>AA 8C 00 05 00 00 00 00 00 6F</code> → 应答：<code>AA 8C 00 00 74</code></p>
+
+  <h3 id="sec-3-8">0x8D 校时</h3>
+
+  <p>下行：<code>AA 8D 00 05 [D0..D3=Unix 秒 大端] 00 CHK</code></p>
+
+  <p>应答：STATUS=00/01，DATA 回显时间（LEN=4）。</p>
+
+  <p><strong>断电后时间丢失，上位机连接后必须先发本命令；未校时期间历史不采样。</strong></p>
+
+  <p>时间戳早于 1000000000（2001-09 之前）视为非法，STATUS=01。</p>
+
+  <p>示例：<code>AA 8D 00 05 6A E4 32 60 00 8E</code> → <code>AA 8D 00 04 6A E4 32 60 8F</code></p>
+
+  <h3 id="sec-3-9">0x8E 读时间</h3>
+
+  <p>下行：<code>AA 8E 00 05 00 00 00 00 00 6D</code></p>
+
+  <p>应答（已校时）：<code>AA 8E 00 04 6A E4 32 60 8E</code>（Unix 秒大端）</p>
+
+  <p>应答（未校时）：<code>AA 8E FF 00 73</code>（STATUS=FF）</p>
+
+  <h3 id="sec-3-10">0x8F 立即采样一条（调试）</h3>
+
+  <p>不等整小时，用当前时间 + 当前 4h 平均立即写一条历史。</p>
+
+  <p>下行：<code>AA 8F 00 05 00 00 00 00 00 6C</code></p>
+
+  <p>应答：STATUS=00 已写入 / 01 条件不满足（未校时 / 无氡气数据）；DATA=总条数大端（LEN=2）。</p>
+
+  <p>示例应答：<code>AA 8F 00 02 00 49 26</code>（共 73 条）</p>
+
+  <h3 id="sec-3-11">0x90 导出全部历史（历史记录唯一导出指令）</h3>
+
+  <p>一条命令把本地已有的全部历史记录推完。下行与其它查询命令同构（5 字节数据区）：</p>
+
+  <p class="frame">AA 90 00 05 00 00 00 00 00 6B</p>
+
+  <p>数据区 D0..D4 为保留位（忽略，兼容旧版 LEN=0 空帧下行）。</p>
+
+  <table class="spec">
+    <tr><th>场景</th><th>应答</th></tr>
+    <tr><td>没有任何记录</td><td><code>AA 90 FF 00 71</code>（STATUS=FF 暂无数据，不启动导出）</td></tr>
+    <tr><td>有记录</td><td><strong>不回确认帧</strong>，收到命令后的第一帧就是包序 01 的数据帧</td></tr>
+  </table>
+
+  <p>#### 0x90 数据帧格式（不走 STATUS/LEN 通用骨架）</p>
+
+  <p class="frame">AA 90 [包序] [总条数H] [总条数L] [本包条数] [LEN] [记录 0..N-1] CHK</p>
+
+  <table class="spec">
+    <tr><th>字段</th><th>宽度</th><th>说明</th></tr>
+    <tr><td>包序</td><td>1 字节</td><td>数据包从 <strong>01</strong> 开始每包 +1（APP 用于查漏包）</td></tr>
+    <tr><td>总条数</td><td>2 字节大端</td><td>本次导出的记录总数（= 0x82 事件里的总数）</td></tr>
+    <tr><td>本包条数</td><td>1 字节</td><td>本包记录数 1~5</td></tr>
+    <tr><td>LEN</td><td>1 字节</td><td>记录区字节数 = <strong>7 × 本包条数</strong></td></tr>
+    <tr><td>记录</td><td>7 字节/条</td><td><code>[时间戳 4B 大端][浓度×10 2B 大端][模组状态 1B]</code></td></tr>
+  </table>
+
+  <p>- 浓度单位 0.1 Bq/m³，无效 = <code>FF FF</code></p>
+
+  <p>- <strong>模组状态</strong> = 采样时刻的快照：0 正常 / 1 供电电源干扰大 / 2 检测电路故障 / 3 诊断中 /</p>
+
+  <p>FF 未知（含旧版记录的历史数据，取值同 0x86 应答 D5）</p>
+
+  <p>- 校验规则不变：帧头之后、CHK 之前全部字节求和取反加一</p>
+
+  <p>- 整帧长 = 8 + 7×本包条数（15~43 字节）</p>
+
+  <p>示例（3 条记录、第 1 包 2 条 + 第 2 包 1 条）：</p>
+
+  <p class="frame">AA 90 01 00 03 02 0E 6A E4 32 60 04 D2 00 6A E4 36 48 04 D2 01 03<br>AA 90 02 00 03 01 07 6A E4 3A 30 05 05 02 9F</p>
+
+  <p>推完后发 0x82 完成事件帧（见第 3 章）。上位机无需再发命令，但要持续取走数据；</p>
+
+  <p>中止条件：断线 / 0x8C / 新的 0x90。流控：固件按发送队列空余量逐块投递，不会丢帧；</p>
+
+  <p>上位机不取数据导出会停在半路。</p>
+
+  <p class="note">解析器注意：数据帧的第 2 字节是<strong>包序</strong>（≥01），不是 STATUS；第 3 字节是总条数高字节，</p>
+
+  <p class="note">不是 LEN。<strong>不要把 0x90 数据帧丢进通用 STATUS/LEN 状态机</strong>，要单独分支</p>
+
+  <p class="note">（参考上位机 <code>radon_host.html</code> 的 FrameParser / describe 实现）。</p>
+
+  <h3 id="sec-3-12">0x91 已移除（原三轴传感器平放校准）</h3>
+
+  <p>本命令已从固件移除。下发任意 <code>0x91</code> 帧，固件按"命令不支持"应答：</p>
+
+  <p><code>AA 91 02 00 CHK</code>（示例：<code>AA 91 00 05 00 00 00 00 00 6A</code> → <code>AA 91 02 00 6D</code>）。</p>
+
+  <p>三轴校准的底层逻辑（sc7a26 驱动、CAL 进度显示、DataFlash 偏移）仍保留，</p>
+
+  <p>但不再通过上位机命令触发；读姿态请用 0x92。</p>
+
+  <h3 id="sec-3-13">0x92 读三轴姿态</h3>
+
+  <p>下行：<code>AA 92 00 05 00 00 00 00 00 69</code></p>
+
+  <p>应答（有效，LEN=6）：<code>AA 92 00 06 [XH][XL][YH][YL][ZH][ZL] CHK</code></p>
+
+  <p>X/Y/Z = 三轴加速度，int16 大端，单位 mg；水平静止约 X 0 / Y 0 / Z +1000。</p>
+
+  <p>应答（无效）：<code>AA 92 FF 00 6F</code>（传感器未读到/初始化失败）</p>
+
+  <p><strong>数据由后台 20Hz（每 50ms）采样，本命令读的是最近一次采样缓存，实时性 ≤50ms</strong>，可连续高频查询做波形观察。</p>
+
+  <p>示例应答：<code>AA 92 00 06 00 0C FF FD 03 E7 76</code>（X=12、Y=-3、Z=999 mg）</p>
+
+  <h3 id="sec-3-14">0x93 读温湿度</h3>
+
+  <p>下行：<code>AA 93 00 05 00 00 00 00 00 68</code></p>
+
+  <p>应答（有效，LEN=4）：<code>AA 93 00 04 [TH][TL][HH][HL] CHK</code></p>
+
+  <p>T = 温度 ×10，int16 大端（23.4°C → 234）；H = 湿度 ×10（45.6% → 456）。</p>
+
+  <p>应答（无效）：<code>AA 93 FF 00 6E</code></p>
+
+  <p>数据来自 UI 缓存，约 2s 一更（测量命令与读取分在两个 500ms 周期，全程非阻塞）。</p>
+
+  <p>示例应答：<code>AA 93 00 04 00 EA 01 C8 B6</code>（23.4°C / 45.6%）</p>
+
+  <h3 id="sec-3-15">0x94 调试命令（应答为纯文本行，无帧结构）</h3>
+
+  <p>D0 选择子命令，D1~D4 填 0。应答是 ASCII 文本 + <code>\r\n</code>，不带帧头/校验（见 1.3）。</p>
+
+  <table class="spec">
+    <tr><th>D0</th><th>功能</th><th>应答示例</th><th>说明</th></tr>
+    <tr><td>0（缺省）</td><td>读三轴毫 g</td><td><code>X 12 Y -3 Z 999\r\n</code></td><td>与 0x92 同缓存（20Hz 实时），十进制免换算</td></tr>
+    <tr><td>1</td><td>氡模组诊断计数</td><td><code>RX 1008 F 112 B 0 S 0\r\n</code></td><td>RX=接收总字节数、F=校验通过帧数、B=坏帧数、S=最近一帧模组工作状态（取值同 0x86 D5，255=未知）</td></tr>
+    <tr><td>2</td><td>模组原始字节透传开关</td><td><code>RAW ON\r\n</code> / <code>RAW OFF\r\n</code></td><td>每次下发切换；ON 时 UART3 原始字节直转 USB</td></tr>
+    <tr><td>3</td><td>RX 引脚电平采样</td><td><code>H 498 L 2\r\n</code></td><td>50ms 内采样 500 次，统计高/低电平次数</td></tr>
+    <tr><td>5</td><td>震动门控观测</td><td><code>T 187 M 0 W 0\r\n</code></td><td>T=重力估计相对本窗起点的净位移（mg），M=门控中（1 是），W=静默剩余拍数；整定震动阈值用</td></tr>
+    <tr><td>6</td><td>震动上报观测</td><td><code>VIB m 5 n 12 t 348\r\n</code></td><td>固件内部记账的最近触发窗口：m=轴掩码（十进制，bit0=X bit1=Y bit2=Z）、n=该窗口拍数（×50ms）、t=上电以来发给模组的作废帧总数（回绕 65535）。作废帧本身为固定内容 <code>FF 01 B1 00x5</code>，不携带窗口信息。0x83 事件也是空通知，需知道轴/拍数/累计帧数时用本命令查询</td></tr>
+    <tr><td>7</td><td>保留未用</td><td>—</td><td>原「震动自动上报 USB 开关」（VDBG）已废弃删除，统一由 0x96 控制；下发无应答行为变化，请勿使用</td></tr>
+    <tr><td>8</td><td>历史记录 Flash 健康观测</td><td><code>HST c 2 b 0 s 2 w 0 x 0 e 0\r\n</code></td><td>c=当前有效条数、b=当前写入 bank（0/1）、s=bank 内下一写入槽、w=上电以来写入失败次数（含读回比对不一致）、x=最近一次写失败的 ROM 状态码（0xFF=报成功但读回不一致）、e=擦除失败次数。<strong>掉电后历史丢失排查专用</strong>：掉电前 w&gt;0 说明记录从未真正写进 Flash；重启后 c=0 但之前有记录，即 Flash 写入环节有问题。Flash 写/擦已包关中断保护（SYS_DisableAllIrq）</td></tr>
+  </table>
+
+  <p><strong>判读要点</strong></p>
+
+  <table class="spec">
+    <tr><th>现象</th><th>结论</th></tr>
+    <tr><td>D0=1：<code>RX</code> 不涨</td><td>模组数据没进 PA4（查接线 TX/RX、模组供电、波特率）</td></tr>
+    <tr><td>D0=1：<code>RX</code> 涨、<code>F</code>=0</td><td>有字节但无合法帧（帧格式/校验不符）→ 开 D0=2 看原始字节</td></tr>
+    <tr><td>D0=1：<code>RX</code> 涨、<code>F</code> 涨</td><td>解析正常，屏幕应有浓度</td></tr>
+    <tr><td>D0=1：<code>S</code> = 1 / 2 / 3</td><td>模组侧异常（电源干扰 / 检测电路故障 / 诊断中），此时浓度常为无效；与 0x86 的 D5 是同一个值</td></tr>
+    <tr><td>D0=1：<code>S</code> = 255</td><td>上电后还没收到过模组 0x86 应答帧，先确认查询帧有没有发出去</td></tr>
+    <tr><td>D0=3：<code>H≈500 L≈0</code></td><td>RX 线空闲高电平，引脚/上拉正常</td></tr>
+    <tr><td>D0=3：<code>L</code> 明显非 0</td><td>线上有数据在跑（或强噪声）</td></tr>
+    <tr><td>D0=3：<code>L</code>=500（全低）</td><td>线被外部拉死（短路到地/强下拉/对方器件钳位）</td></tr>
+  </table>
+
+  <p>示例：下发 <code>AA 94 00 05 00 00 00 00 00 67</code> → <code>X 0 Y 0 Z 1000</code></p>
+
+  <p>下发 <code>AA 94 00 05 01 00 00 00 00 66</code> → <code>RX 1008 F 112 B 0 S 0</code></p>
+
+  <p>下发 <code>AA 94 00 05 02 00 00 00 00 65</code> → <code>RAW ON</code>（再发一次 → <code>RAW OFF</code>）</p>
+
+  <p>下发 <code>AA 94 00 05 03 00 00 00 00 64</code> → <code>H 498 L 2</code></p>
+
+  <p>下发 <code>AA 94 00 05 05 00 00 00 00 62</code> → <code>T 187 M 0 W 0</code></p>
+
+  <p>下发 <code>AA 94 00 05 06 00 00 00 00 61</code> → <code>VIB m 5 n 12 t 348</code></p>
+
+  <p class="note">注意：0x94 属产线/调试用途，正式上位机可不实现；D0=2 打开后会持续往 USB 推原始字节，用完记得再发一次关闭。震动上报开关请用 0x96（D0=7 已废弃）。</p>
+
+  <h3 id="sec-3-16">0x95 蓝牙开关（蓝牙总开关）</h3>
+
+  <p>串口/BLE 下发均可控制蓝牙总开关，<strong>与长按按键等效</strong>：</p>
+
+  <p>- <code>D0=00</code> 关蓝牙：停止广播 + 断开当前连接，手机扫不到、屏幕蓝牙图标消失；USB / 调试串口不受影响</p>
+
+  <p>- <code>D0=01</code> 开蓝牙：恢复广播，手机重新扫描即可连接（蓝牙名、MAC 不变）</p>
+
+  <p>- <code>LEN=0</code> 空帧：切换（当前开→关、当前关→开），等效长按一次</p>
+
+  <p>- 幂等：请求状态与当前一致时只应答不动作</p>
+
+  <p>下行：<code>AA 95 00 01 00 6A</code>（关）/ <code>AA 95 00 01 01 69</code>（开）/ <code>AA 95 00 00 6B</code>（切换）；常规 5 字节占位 <code>AA 95 00 05 00 00 00 00 00 66</code> 同"关"等效</p>
+
+  <p>应答：<code>AA 95 00 01 S CHK</code> —— STATUS=00，<code>S</code> = 执行后的状态（00 关 / 01 开）</p>
+
+  <p>非法参数（D0 非 0/1）：<code>AA 95 01 00 6A</code>（STATUS=01，蓝牙状态不变）</p>
+
+  <p>关蓝牙且正有 BLE 连接时，成功应答发出后再断开停广播（BLE 口下发时等通知发完才断，约 0.5s 内）。</p>
+
+  <h3 id="sec-3-17">0x96 震动上报开关（一条命令两个字节分别控两个方向）</h3>
+
+  <p>震动发生时，工装可以往<strong>两个方向</strong>上报；本命令用 D0/D1 分别开关，<strong>两路互相独立</strong>，RAM 易失、不写 Flash、上电恢复默认。</p>
+
+  <table class="spec">
+    <tr><th>字节</th><th>控制方向</th><th>值</th><th>上电默认</th></tr>
+    <tr><td>D0</td><td>向氡模组发作废帧 <code>FF 01 B1 00x5</code>（作废模组计数窗口，产品既有行为）</td><td>1=允许 / 0=禁止</td><td><strong>1（开）</strong></td></tr>
+    <tr><td>D1</td><td>向工装外发 0x83 震动事件帧（USB/BLE/调试口三口广播，供二次开发）</td><td>1=允许 / 0=禁止</td><td><strong>0（关）</strong></td></tr>
+  </table>
+
+  <p>下行：<code>AA 96 00 02 D0 D1 CHK</code>（5 字节占位 <code>AA 96 00 05 D0 D1 00 00 00 CHK</code> 同样合法）</p>
+
+  <p>应答：<code>AA 96 00 02 d0 d1 CHK</code>（回显执行后两字节状态）</p>
+
+  <p>非法（任字节非 0/1 或 LEN&lt;2）：<code>AA 96 01 00 CHK</code>（STATUS=01，<strong>两字节状态均不变</strong>）</p>
+
+  <p>四种组合（校验已实算）：</p>
+
+  <table class="spec">
+    <tr><th>D0 D1</th><th>下行帧</th><th>效果</th></tr>
+    <tr><td>01 00</td><td><code>AA 96 00 02 01 00 67</code></td><td>只发模组（<strong>上电默认</strong>）</td></tr>
+    <tr><td>00 01</td><td><code>AA 96 00 02 00 01 67</code></td><td>只发工装 0x83 事件，模组计数不被作废</td></tr>
+    <tr><td>01 01</td><td><code>AA 96 00 02 01 01 66</code></td><td>两路都发</td></tr>
+    <tr><td>00 00</td><td><code>AA 96 00 02 00 00 68</code></td><td>都不发，仅内部检测并记账（0x94 D0=6 可查）</td></tr>
+  </table>
+
+  <p class="note">注意：两路关掉时震动<strong>检测和记账不停</strong>，只是不外报；事件触发节奏跟 <code>radon_vib_poll()</code> 结算出的震动窗口一致，不是每帧上报。</p>
+
+  <h2 id="sec-4">四、事件上报帧（工装→上位机，主动发送）</h2>
+
+  <h3 id="sec-4-1">0x81 设备就绪事件</h3>
+
+  <table class="spec">
+    <tr><th>字节</th><th>值</th><th>说明</th></tr>
+    <tr><td>0~3</td><td><code>AA 81 00 05</code></td><td>帧头/命令/状态/长度</td></tr>
+    <tr><td>4</td><td>E0</td><td>事件码：<code>01</code> = 设备就绪</td></tr>
+    <tr><td>5</td><td>E1</td><td>触发口：<code>01</code> = BLE（订阅 notify 后发），<code>02</code> = USB（枚举后延迟 1s 发）</td></tr>
+    <tr><td>6~7</td><td>E2E3</td><td>固件版本 高.低（<code>01 00</code> = v1.0）</td></tr>
+    <tr><td>8</td><td>E4</td><td>时间有效标志：0 = 未校时（需先发 0x8D），1 = 已校时</td></tr>
+    <tr><td>9</td><td><code>75</code></td><td>校验</td></tr>
+  </table>
+
+  <p>示例（USB 触发）：<code>AA 81 00 05 01 02 01 00 01 75</code></p>
+
+  <p>上位机建议流程：解析版本 → 发 0x8D 校时 → 进入巡检。老上位机不认识可忽略。</p>
+
+  <h3 id="sec-4-2">0x82 导出完成事件（0x90 导出结束后发）</h3>
+
+  <p>DATA（LEN=4）：已发条数大端 + 总条数大端。</p>
+
+  <p>示例：<code>AA 82 00 04 00 48 00 48 EA</code>（已发 72 / 共 72）</p>
+
+  <h3 id="sec-4-3">0x83 震动事件（产品级主动上报，由 0x96 D1 控制）</h3>
+
+  <p>恢复 V2.1 之前的 0x83 语义，作为产品级主动上报事件。与 0x81/0x82 不同，<strong>本事件三口都发</strong>（含调试串口）。</p>
+
+  <table class="spec">
+    <tr><th>字节</th><th>值</th><th>说明</th></tr>
+    <tr><td>0~3</td><td><code>AA 83 00 00</code></td><td>帧头/命令/状态/长度（LEN=0，DATA 为空）</td></tr>
+    <tr><td>4</td><td><code>7D</code></td><td>校验</td></tr>
+  </table>
+
+  <p>示例：<code>AA 83 00 00 7D</code>（DATA 空通知，只表示"发生了一次震动"）</p>
+
+  <p>- <strong>触发</strong>：与向模组发作废帧同一节奏——<code>radon_vib_poll()</code> 每结算出一个震动窗口发一帧</p>
+
+  <p>- <strong>开关</strong>：由 0x96 D1 控制，<strong>上电默认关</strong>；D1=0 时不发本事件</p>
+
+  <p>- <strong>通道</strong>：USB / BLE / 调试串口<strong>三口广播</strong>（非应答，回显给所有连接方）</p>
+
+  <p>- <strong>细节</strong>：本事件不携带轴掩码/拍数/累计帧数，需要时用 <code>0x94 D0=6</code> 查询最近窗口记账</p>
+
+  <p>- 老上位机不认识 0x83 直接忽略即可，不影响其他功能</p>
+
+  <p class="note">二次开发典型配置：下发 <code>AA 96 00 02 00 01 67</code>（D0=0 关模组、D1=1 开事件），工装不再干预模组计数，只把震动事件透传给用户 MCU。</p>
+
+  <h2 id="sec-5">五、命令速查表（含示例帧）</h2>
+
+  <table class="spec">
+    <tr><th>命令</th><th>功能</th><th>下行帧示例</th><th>应答帧示例</th></tr>
+    <tr><td>0x81</td><td>就绪事件(主动)</td><td>—</td><td><code>AA 81 00 05 01 02 01 00 01 75</code></td></tr>
+    <tr><td>0x82</td><td>导出完成(主动)</td><td>—</td><td><code>AA 82 00 04 00 48 00 48 EA</code></td></tr>
+    <tr><td>0x83</td><td>震动事件(主动,三口)</td><td>—</td><td><code>AA 83 00 00 7D</code>（DATA 空，由 0x96 D1 控制）</td></tr>
+    <tr><td>0x86</td><td>读氡气数据</td><td><code>AA 86 00 05 00 00 00 00 00 75</code></td><td><code>AA 86 00 06 01 04 D2 05 05 00 93</code>（D5=模组状态）；无数据 <code>AA 86 FF 01 00 7A</code></td></tr>
+    <tr><td>0x87</td><td>读状态</td><td><code>AA 87 00 05 00 00 00 00 00 74</code></td><td><code>AA 87 00 05 00 01 01 00 00 72</code></td></tr>
+    <tr><td>0x88</td><td>写单位</td><td><code>AA 88 00 05 01 00 00 00 00 72</code></td><td><code>AA 88 00 01 01 76</code>；参数错 <code>AA 88 01 01 01 75</code>（LEN=1 带当前单位）</td></tr>
+    <tr><td>0x89</td><td>写阈值</td><td><code>AA 89 00 05 00 96 01 90 00 4B</code></td><td><code>AA 89 00 04 00 96 01 90 4C</code></td></tr>
+    <tr><td>0x8A</td><td>读阈值</td><td><code>AA 8A 00 05 00 00 00 00 00 71</code></td><td><code>AA 8A 00 04 00 96 01 90 4B</code></td></tr>
+    <tr><td>0x8B</td><td>读/写蓝牙名字</td><td>读 <code>AA 8B 00 00 75</code>；写 <code>AA 8B 00 07 52 44 2D 32 30 30 41 D8</code>（RD-200A）</td><td>读回 <code>AA 8B 00 08 44 32 30 30 2D 42 4C 45 97</code>；写成功同帧回显；参数错 <code>AA 8B 01 07 52 44 2D 32 30 30 41 D7</code>；不可打印 <code>AA 8B 02 00 73</code></td></tr>
+    <tr><td>0x8C</td><td>清空历史</td><td><code>AA 8C 00 05 00 00 00 00 00 6F</code></td><td><code>AA 8C 00 00 74</code></td></tr>
+    <tr><td>0x8D</td><td>校时</td><td><code>AA 8D 00 05 6A E4 32 60 00 8E</code></td><td><code>AA 8D 00 04 6A E4 32 60 8F</code></td></tr>
+    <tr><td>0x8E</td><td>读时间</td><td><code>AA 8E 00 05 00 00 00 00 00 6D</code></td><td><code>AA 8E 00 04 6A E4 32 60 8E</code>；未校时 <code>AA 8E FF 00 73</code></td></tr>
+    <tr><td>0x8F</td><td>立即采样(调试)</td><td><code>AA 8F 00 05 00 00 00 00 00 6C</code></td><td><code>AA 8F 00 02 00 49 26</code></td></tr>
+    <tr><td>0x90</td><td>导出全部历史</td><td><code>AA 90 00 05 00 00 00 00 00 6B</code></td><td>无确认帧，直接连续 0x90 数据帧（新格式，见 0x90 章节）+ 0x82；无记录 <code>AA 90 FF 00 71</code></td></tr>
+    <tr><td>0x91</td><td>已移除</td><td><code>AA 91 00 05 00 00 00 00 00 6A</code></td><td><code>AA 91 02 00 6D</code>（命令不支持）</td></tr>
+    <tr><td>0x92</td><td>读三轴姿态</td><td><code>AA 92 00 05 00 00 00 00 00 69</code></td><td><code>AA 92 00 06 00 0C FF FD 03 E7 76</code>；无数据 <code>AA 92 FF 00 6F</code></td></tr>
+    <tr><td>0x93</td><td>读温湿度</td><td><code>AA 93 00 05 00 00 00 00 00 68</code></td><td><code>AA 93 00 04 00 EA 01 C8 B6</code></td></tr>
+    <tr><td>0x94</td><td>调试-三轴文本</td><td><code>AA 94 00 05 00 00 00 00 00 67</code></td><td><code>X 12 Y -3 Z 999\r\n</code></td></tr>
+    <tr><td>0x94</td><td>调试-模组计数</td><td><code>AA 94 00 05 01 00 00 00 00 66</code></td><td><code>RX 1008 F 112 B 0 S 0\r\n</code></td></tr>
+    <tr><td>0x94</td><td>调试-原始透传开关</td><td><code>AA 94 00 05 02 00 00 00 00 65</code></td><td><code>RAW ON\r\n</code> / <code>RAW OFF\r\n</code></td></tr>
+    <tr><td>0x94</td><td>调试-RX 引脚电平</td><td><code>AA 94 00 05 03 00 00 00 00 64</code></td><td><code>H 498 L 2\r\n</code></td></tr>
+    <tr><td>0x94</td><td>调试-震动门控观测</td><td><code>AA 94 00 05 05 00 00 00 00 62</code></td><td><code>T 187 M 0 W 0\r\n</code></td></tr>
+    <tr><td>0x94</td><td>调试-震动上报观测</td><td><code>AA 94 00 05 06 00 00 00 00 61</code></td><td><code>VIB m 5 n 12 t 348\r\n</code></td></tr>
+    <tr><td>0x95</td><td>蓝牙开关（关/开/切换）</td><td><code>AA 95 00 01 00 6A</code>（关）</td><td><code>AA 95 00 01 00 6A</code>（关，S=00）/ <code>AA 95 00 01 01 69</code>（开，S=01）；非法参数 <code>AA 95 01 00 6A</code></td></tr>
+    <tr><td>0x96</td><td>震动上报双开关</td><td><code>AA 96 00 02 01 01 66</code>（两路都开）</td><td><code>AA 96 00 02 01 01 66</code>（回显）；非法 <code>AA 96 01 00 69</code></td></tr>
+  </table>
+
+  <p class="note">表中示例时间戳 0x6AE43260 = 2026-10-30 14:00:00 (UTC+8)；示例数值均为假想值，实际以设备为准。</p>
+
+  <p class="note">所有示例帧的校验字节均按 CHK 算法（CMD+STATUS+LEN+DATA 求和取反加一）实算，可直接复制发送验证。</p>
+
+  <p class="note">下行帧的 STATUS 一律填 <code>00</code>。</p>
+
+  <h2 id="sec-6">六、上位机接入流程与解析</h2>
+
+  <h3 id="sec-6-1">应答解析状态机</h3>
+
+  <p>变长帧，按 LEN 推进，<strong>不要按固定 9 字节切</strong>：</p>
+
+  <p class="frame">状态0: 收字节，找帧头 0xAA<br>         │ 命中<br>         ▼<br>状态1: 收 CMD，存下<br>         ▼<br>状态2: 收 STATUS，存下<br>         ▼<br>状态3: 收 LEN<br>         ├─ LEN &gt; 32 → 格式错，回状态0（固件同样丢弃）<br>         └─ LEN = 0  → 直接进状态5<br>         ▼<br>状态4: 收满 LEN 字节 DATA<br>         ▼<br>状态5: 收 CHK。判据：CMD+STATUS+LEN+DATA+CHK 相加 (mod 256) == 0<br>         ├─ 通过 → 按 CMD 分派（0x94 例外，见 1.3）<br>         └─ 失败 → 整帧丢弃（固件侧同样静默，不会有错误应答）</p>
+
+  <p>实现要点：</p>
+
+  <table class="spec">
+    <tr><th>要点</th><th>说明</th></tr>
+    <tr><td>每口独立</td><td>同一台上位机若同时开 USB 和 BLE，两条链路各跑一份状态机，不要共用缓冲</td></tr>
+    <tr><td>0x94 特殊</td><td>文本行不带帧头，收到 0x94 的应答要按"读到 <code>\n</code> 为止"处理，别丢进帧状态机</td></tr>
+    <tr><td>0x90 数据帧</td><td>收到 0x90 后会连续来多帧 0x90 <strong>数据帧</strong>（第 2 字节=包序≥01，不走 STATUS/LEN 骨架），直到 0x82；解析器单独分支（见 0x90 章节），其余帧走通用状态机</td></tr>
+    <tr><td>超时</td><td>发出命令后 200~500ms 未收到完整应答即判本轮失败并重发；连续 3 次失败判链路异常</td></tr>
+    <tr><td>粘包/分包</td><td>一帧可能被拆成多段、也可能多帧粘在一起，状态机必须能跨回调边界累积</td></tr>
+  </table>
+
+  <h3 id="sec-6-2">推荐时序</h3>
+
+  <p class="frame">1. 连接建立<br>   ├─ USB: 打开虚拟串口（CDC，波特率参数无意义）<br>   └─ BLE: 连接 → 订阅 TX 特征值 0xFFF1 的 notify（写 CCCD）<br>2. 收 0x81 就绪帧（或等 2s 超时后直接主动发 0x87 探测）<br>3. 发 0x8D 校时（当前 Unix 秒，大端）；E4=0 表示设备未校时，必须先校时<br>4. 发 0x8E 回读验证，误差应 ≤ 2s<br>5. 正常巡检：按需 0x86 拉浓度（应答 D5 同时带回模组工作状态）/ 0x87 拉工装状态<br>6. 导出历史：直接发 0x90，收 0x90 数据帧（包序 01 起递增，记录 7 字节含模组状态）直到 0x82 完成事件<br>7. 长连接每 24h 重发一次 0x8D，消除软件 RTC 累积漂移<br>8. 换场地 / 重新标定：0x8C 清空历史</p>
+
+  <p class="note">设备时间掉电即丢（软件 RTC），未校时期间历史不采样——所以第 3 步是必须的，</p>
+
+  <p class="note">不是可选优化。</p>
+
+  <h2 id="sec-7">七、附：工装内部模组串口协议（UART3，非上位机协议）</h2>
+
+  <p>工装通过 UART3（PA4=RX / PA5=TX，9600-8N1）接氡气模组，<strong>只跑模组协议</strong>，不解析上位机命令。</p>
+
+  <p>0x86~0x94 命令只在 USB / BLE / 调试串口处理；UART3 收到的字节只做解析计数与（可选）原始透传。</p>
+
+  <p>模组协议仍为旧格式（帧头 FF、含地址字节），与上位机协议互不影响。</p>
+
+  <table class="spec">
+    <tr><th>方向</th><th>帧</th><th>说明</th></tr>
+    <tr><td>模组 → 工装（主动上传）</td><td><code>FF 3B 18 [小数位] [4H高][4H低] [24H高][24H低] CHK</code></td><td>模组默认 20s 无命令后自动切换</td></tr>
+    <tr><td>工装 → 模组（查询）</td><td><code>FF 01 86 00 00 00 00 00 79</code></td><td>固件每 1s 发一次</td></tr>
+    <tr><td>模组 → 工装（应答）</td><td><code>FF 86 [c1高][c1低] [c2高][c2低] 00 [工作状态] CHK</code></td><td>收到查询后回；[7] 为 V2.3 新增的模组工作状态（原第 2 个预留字节），帧长/校验均不变</td></tr>
+    <tr><td>工装 → 模组（震动上报）</td><td><code>FF 01 B1 00 00 00 00 00 CHK</code></td><td>检测到异常震动时发（<strong>内容固定</strong>，CHK 恒 0x4E）；模组收到即作废当秒脉冲计数</td></tr>
+  </table>
+
+  <p><strong>模组工作状态（V2.3 新增，见用户提供的表 5）</strong></p>
+
+  <table class="spec">
+    <tr><th>值</th><th>含义</th></tr>
+    <tr><td>0</td><td>模组正常</td></tr>
+    <tr><td>1</td><td>供电电源干扰大</td></tr>
+    <tr><td>2</td><td>模块检测电路故障</td></tr>
+    <tr><td>3</td><td>正在进行检测电路诊断</td></tr>
+  </table>
+
+  <p>0x86 应答仍是 9 字节，校验仍是「字节 1..7 求和取反加一」（状态字节参与校验），</p>
+
+  <p>因此解析器只需把 <code>s_buf[7]</code> 从预留改读为状态，帧长与状态机逻辑不用动。</p>
+
+  <p>主动上传帧 <code>FF 3B ...</code> 的 9 字节已全部占用，<strong>不带状态位</strong>；固件每 1s 发一次查询帧，</p>
+
+  <p>模组稳定工作在问答模式，状态随每帧 0x86 应答刷新。实时状态存于 RAM</p>
+
+  <p>（<code>Driver/radon.c</code> 的 <code>radon_mod_status()</code>），同时每次整点采样把状态快照写入历史记录</p>
+
+  <p>（Data-Flash 记录布局 8 字节不变，原填充字节改存模组状态）；</p>
+
+  <p>上位机通过 0x86 应答 D5（无浓度时为 D0）或 <code>0x94 D0=1</code> 文本末尾的 <code>S</code> 读取实时值，</p>
+
+  <p>历史值随 0x90 数据帧每条记录的第 7 字节上传。</p>
+
+  <p>上电后尚未收到 0x86 帧时上报 <code>FF</code>（未知）。</p>
+
+  <p>震动上报帧说明（模组侧协议已定稿）：帧内容固定为 <code>FF 01 B1</code> + 5 字节 0 + 校验，</p>
+
+  <p>不再携带抖动标志/轴掩码/拍数——模组只认"收到 B1 帧"这一事件本身。</p>
+
+  <p>触发轴、抖动拍数等信息由固件内部记账，可通过 0x94 D0=6 查询；0x83 事件为空通知，不携带这些信息。</p>
+
+  <p>抖动持续期间每 1s 一帧，停止即不发；9 字节 @9600 约占带宽 1%，不影响每秒一次的查询帧。</p>
+
+  <p>该作废帧是否发送由 0x96 D0 控制（默认开）；同时 0x96 D1 可打开工装侧 0x83 事件向三口广播，</p>
+
+  <p>两者独立——关闭 D0 后模组计数不再被作废，但工装仍可收到 0x83 事件供二次开发。</p>
+
+  <p>示例（固定帧）：<code>FF 01 B1 00 00 00 00 00 4E</code>。</p>
+
+  <p class="note">✅ <strong>模组侧协议 V2.3</strong>：0x86 应答帧 [7] 定义为工作状态；V2.2 定稿的震动上报帧</p>
+
+  <p class="note">命令字 <code>B1</code>、负载固定 0 不变。模组出帧（查询帧 / 震动帧）的常量与组装仍收敛在</p>
+
+  <p class="note"><code>Driver/radon.c</code> 顶部宏区与 <code>radon_poll_frame()</code> / <code>radon_vib_frame()</code>；</p>
+
+  <p class="note">收帧方向的工作状态解析在 <code>frame_apply()</code>，对外接口为 <code>radon_mod_status()</code>。</p>
+
+  <p>校验算法（模组协议）：<code>0x100 - 字节1..校验前之和</code>。模组收到任何下传帧会立即从主动上传切回问答模式，</p>
+
+  <p>因此固件 1s 轮询下模组稳定工作在问答模式，每秒回一帧 0x86。</p>
+
+</section>
+</body>
+</html>
