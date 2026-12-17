@@ -86,7 +86,7 @@ static uint8_t advertData[] = {
 
 static peripheralConnItem_t peripheralConnList;   /* 前置声明：ble_apply_name 判断广播状态用 */
 
-static uint8_t attDeviceName[GAP_DEVICE_NAME_LEN] = "D100-BLE";
+static uint8_t attDeviceName[GAP_DEVICE_NAME_LEN] = "D200-BLE";
 
 /* 重建 scan response：[名字 AD 结构][连接间隔范围][TxPower]。
  * 名字 AD 的长度字节 = 1(AD类型) + 名字字节数，必须随名字重算——写死会导致
