@@ -229,7 +229,7 @@ void Peripheral_Init(void)
 
     tmos_set_event(Peripheral_TaskID, SBP_START_DEVICE_EVT);
     tmos_start_task(Peripheral_TaskID, SBP_PERIODIC_EVT, SBP_PERIODIC_EVT_PERIOD);
-    /* 按键扫描：每 20ms（32 × 625us）一次 */
+    /* 按键扫描：每 20ms（32 × 625us）一次 *SS
     tmos_start_task(Peripheral_TaskID, SBP_KEY_SCAN_EVT, 32);
     /* 三轴传感器：每 50ms（80 × 625us = 20Hz）读取并刷新主数值区 */
     tmos_start_task(Peripheral_TaskID, SBP_ACCEL_EVT, SBP_ACCEL_EVT_PERIOD);

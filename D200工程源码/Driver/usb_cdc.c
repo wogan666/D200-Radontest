@@ -77,7 +77,7 @@ static const uint8_t usb_cfg_descr[] = {
     0x07, 0x05, 0x81, 0x02, 0x40, 0x00, 0x00,
 };
 
-#define USBD_MFG_STR    "TraeCode"
+#define USBD_MFG_STR    "SZHW-IOT"
 #define USBD_PROD_STR   "D200-BLE"
 #define USBD_SER_STR    "GW592-0001"
 
