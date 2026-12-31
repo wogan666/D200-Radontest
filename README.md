@@ -12,6 +12,8 @@
 | `tools/build_cli.sh` | 同上（自动探测） | Windows + Git Bash |
 | 根目录 `Makefile` | `riscv64-unknown-elf-gcc` + picolibc | Linux |
 
+MounRiver Studio 3 官方下载：https://www.mounriver.com/download/
+
 ## 编译
 
 ```bash
