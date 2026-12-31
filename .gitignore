@@ -14,6 +14,8 @@
 !D200通讯上位机/*.exe
 !D200通讯上位机/ISP TOOL/
 !D200通讯上位机/ISP TOOL/*.exe
+!D200通讯上位机/WCHISPTool/
+!D200通讯上位机/WCHISPTool/**/*.exe
 
 # ===== MRS IDE 本地工作区缓存（含绝对路径，换机会失效） =====
 **/.mrs/
